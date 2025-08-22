@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แบบทดสอบหน้าที่พลเมือง ป.5</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Sarabun', 'Inter', sans-serif;
+            background-color: #e2e8f0;
+        }
+        .btn-option {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .btn-option:hover:not([disabled]) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .btn-correct {
+            background-color: #10B981; /* green-500 */
+            color: white;
+        }
+        .btn-incorrect {
+            background-color: #EF4444; /* red-500 */
+            color: white;
+        }
+        .btn-next {
+            background-color: #3B82F6; /* blue-500 */
+            color: white;
+            transition: background-color 0.3s ease;
+        }
+        .btn-next:hover {
+            background-color: #2563EB; /* blue-600 */
+        }
+    </style>
+</head>
+<body class="bg-gray-200 flex items-center justify-center min-h-screen p-4">
+
+    <div id="quiz-container" class="bg-white p-8 rounded-xl shadow-lg w-full max-w-2xl">
+        <h1 class="text-3xl md:text-4xl font-bold text-center text-gray-800 mb-6">แบบทดสอบหน้าที่พลเมือง</h1>
+        
+        <!-- Question and options section -->
+        <div id="quiz-content" class="space-y-6">
+            <div id="question-box" class="bg-gray-100 p-6 rounded-lg shadow-inner">
+                <p id="question-text" class="text-lg md:text-xl font-medium text-gray-700">กำลังโหลดคำถาม...</p>
+                <div id="hint-box" class="mt-4 p-3 rounded-md bg-yellow-100 text-yellow-800 border-l-4 border-yellow-500 hidden">
+                    <p id="hint-text" class="text-sm italic"></p>
+                </div>
+            </div>
+
+            <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Answer options will be rendered here by JavaScript -->
+            </div>
+            
+            <div id="rationale-container" class="mt-4 p-4 bg-blue-100 text-blue-800 rounded-md border-l-4 border-blue-500 hidden">
+                <p id="rationale-text" class="text-sm"></p>
+            </div>
+        </div>
+
+        <!-- Control buttons section -->
+        <div id="control-buttons" class="mt-8 flex justify-between items-center">
+            <button id="hint-btn" class="px-6 py-2 bg-gray-500 text-white rounded-lg shadow-md hover:bg-gray-600 transition-colors duration-200">
+                คำใบ้
+            </button>
+            <button id="next-btn" class="px-8 py-3 btn-next rounded-lg shadow-md transition-all duration-200 hidden">
+                คำถามต่อไป
+            </button>
+        </div>
+
+        <!-- Results section -->
+        <div id="results-section" class="text-center space-y-4 hidden">
+            <h2 class="text-2xl md:text-3xl font-bold text-gray-800">ผลลัพธ์</h2>
+            <p id="score-text" class="text-xl md:text-2xl font-semibold text-gray-700"></p>
+            <button id="restart-btn" class="px-8 py-3 btn-next rounded-lg shadow-md hover:bg-blue-600 transition-colors duration-200">
+                ลองอีกครั้ง
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Quiz data from the previous artifact
+        const quizData = {
+          "questions": [
+            {
+              "question": "ข้อใดคือเหตุผลสำคัญที่สุดที่เราทุกคนต้องปฏิบัติตามกฎหมายและกฎระเบียบของสังคม",
+              "hint": "ลองนึกดูว่าจะเกิดอะไรขึ้นถ้าทุกคนในเกมไม่เล่นตามกติกา",
+              "answerOptions": [
+                {
+                  "text": "เพื่อให้สังคมเกิดความสงบเรียบร้อยและปลอดภัย",
+                  "rationale": "การปฏิบัติตามกฎระเบียบร่วมกันทำให้ทุกคนสามารถอยู่ร่วมกันได้อย่างเป็นสุขและลดความขัดแย้ง",
+                  "isCorrect": true
+                },
+                {
+                  "text": "เพื่อหลีกเลี่ยงการถูกลงโทษจากผู้ใหญ่",
+                  "rationale": "แม้ว่าการทำผิดกฎจะนำไปสู่การลงโทษ แต่นั่นเป็นผลที่ตามมา ไม่ใช่เป้าหมายหลักของการมีกฎระเบียบ",
+                  "isCorrect": false
+                },
+                {
+                  "text": "เพื่อให้ผู้ปกครองและคุณครูพอใจ",
+                  "rationale": "การเป็นเด็กดีเป็นสิ่งที่น่าชื่นชม แต่เป้าหมายของการมีกฎหมายนั้นใหญ่กว่าความสัมพันธ์ส่วนบุคคล",
+                  "isCorrect": false
+                },
+                {
+                  "text": "เพราะเป็นสิ่งที่คนส่วนใหญ่ทำตามกันมา",
+                  "rationale": "การทำตามคนอื่นโดยไม่มีเหตุผลอาจไม่ใช่สิ่งที่ถูกต้องเสมอไป เราควรเข้าใจถึงจุดประสงค์ของกฎนั้นๆ",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "question": "การกระทำในข้อใดถือเป็น 'หน้าที่' ของพลเมืองดี ไม่ใช่ 'สิทธิ'",
+              "hint": "หน้าที่คือสิ่งที่เรา 'มอบให้' กับสังคม ส่วนสิทธิคือสิ่งที่เรา 'ได้รับ' จากสังคม",
+              "answerOptions": [
+                {
+                  "text": "การดูแลรักษาสิ่งแวดล้อมในชุมชน",
+                  "rationale": "การกระทำนี้เป็นความรับผิดชอบที่ทุกคนควรมีส่วนร่วมเพื่อประโยชน์ของส่วนรวม",
+                  "isCorrect": true
+                },
+                {
+                  "text": "การได้รับการศึกษาขั้นพื้นฐาน",
+                  "rationale": "สิ่งนี้เป็นประโยชน์พื้นฐานที่พลเมืองทุกคนพึงได้รับตามที่กฎหมายกำหนดไว้",
+                  "isCorrect": false
+                },
+                {
+                  "text": "การแสดงความคิดเห็นอย่างสุจริต",
+                  "rationale": "การแสดงออกทางความคิดเป็นเสรีภาพพื้นฐานที่พลเมืองทุกคนพึงมี",
+                  "isCorrect": false
+                },
+                {
+                  "text": "การได้รับบริการสาธารณสุขเมื่อเจ็บป่วย",
+                  "rationale": "การเข้าถึงการรักษาพยาบาลเป็นประโยชน์พื้นฐานที่รัฐจัดหาให้กับพลเมือง",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "question": "ข้อใดคือบทบาทหน้าที่ที่สำคัญของการเป็นสมาชิกที่ดีในครอบครัว",
+              "hint": "ลองคิดว่าครอบครัวเปรียบเสมือนทีมที่ทุกคนต้องช่วยกัน",
+              "answerOptions": [
+                {
+                  "text": "ช่วยแบ่งเบาภาระงานบ้านตามกำลังของตนเอง",
+                  "rationale": "การช่วยเหลือกันในเรื่องเล็กๆ น้อยๆ แสดงถึงความรับผิดชอบและความรักที่มีต่อครอบครัว",
+                  "isCorrect": true
+                },
+                {
+                  "text": "ใช้เวลาทั้งหมดไปกับการเล่นสนุกสนาน",
+                  "rationale": "การพักผ่อนเป็นสิ่งจำเป็น แต่การเป็นสมาชิกที่ดีต้องมีความรับผิดชอบในบทบาทของตนเองด้วย",
+                  "isCorrect": false
+                },
+                {
+                  "text": "ตั้งใจเรียนเพียงอย่างเดียวโดยไม่สนใจงานบ้าน",
+                  "rationale": "การเรียนเป็นสิ่งสำคัญ แต่การเป็นสมาชิกที่ดีของครอบครัวหมายถึงการมีส่วนร่วมในหลายๆ ด้าน",
+                  "isCorrect": false
+                },
+                {
+                  "text": "ขอให้พ่อแม่ซื้อของเล่นให้บ่อยๆ",
+                  "rationale": "การกระทำนี้เป็นการเรียกร้องจากผู้อื่น ซึ่งตรงข้ามกับบทบาทของการเป็นผู้ให้และผู้ช่วยเหลือในครอบครัว",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "question": "การปฏิบัติตนในข้อใดที่แสดงถึงความรับผิดชอบต่อชุมชนได้ดีที่สุด",
+              "hint": "ความรับผิดชอบต่อชุมชนคือการกระทำที่เป็นประโยชน์ต่อคนส่วนใหญ่ ไม่ใช่แค่ตัวเอง",
+              "answerOptions": [
+                {
+                  "text": "เข้าร่วมกิจกรรมปลูกต้นไม้ในสวนสาธารณะ",
+                  "rationale": "การกระทำนี้เป็นการสละเวลาและแรงกายเพื่อสร้างประโยชน์ให้กับพื้นที่ส่วนรวมที่ทุกคนใช้ร่วมกัน",
+                  "isCorrect": true
+                },
+                {
+                  "text": "วาดภาพบนกำแพงในที่สาธารณะตามจินตนาการ",
+                  "rationale": "การกระทำนี้เป็นการทำลายทรัพย์สินส่วนรวมและอาจทำให้ทัศนียภาพไม่สวยงาม",
+                  "isCorrect": false
+                },
+                {
+                  "text": "รักษาความสะอาดเฉพาะในบริเวณบ้านของตนเอง",
+                  "rationale": "การดูแลบ้านเป็นสิ่งที่ดี แต่ความรับผิดชอบต่อชุมชนหมายถึงการดูแลพื้นที่ส่วนรวมด้วย",
+                  "isCorrect": false
+                },
+                {
+                  "text": "ทิ้งขยะลงในแม่น้ำลำคลองใกล้บ้าน",
+                  "rationale": "การกระทำนี้สร้างผลเสียต่อสิ่งแวดล้อมและส่งผลกระทบต่อผู้คนจำนวนมากในชุมชน",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "question": "เราจะแสดงออกถึงความภาคภูมิใจในวัฒนธรรมไทยได้อย่างไร",
+              "hint": "ความภาคภูมิใจมาจากการเห็นคุณค่าและร่วมกันอนุรักษ์สิ่งที่เป็นเอกลักษณ์ของชาติเรา",
+              "answerOptions": [
+                {
+                  "text": "เข้าร่วมและเรียนรู้เกี่ยวกับประเพณีสำคัญ เช่น ประเพณีลอยกระทง",
+                  "rationale": "การมีส่วนร่วมทำให้เราเข้าใจถึงคุณค่าและความงดงามของประเพณีซึ่งเป็นมรดกของชาติ",
+                  "isCorrect": true
+                },
+                {
+                  "text": "เลือกฟังแต่เพลงและดูภาพยนตร์จากต่างประเทศเท่านั้น",
+                  "rationale": "การชื่นชมวัฒนธรรมอื่นเป็นเรื่องที่ดี แต่การละเลยวัฒนธรรมของตนเองไม่ได้แสดงถึงความภาคภูมิใจ",
+                  "isCorrect": false
+                },
+                {
+                  "text": "คิดว่าประเพณีไทยเป็นเรื่องล้าสมัยและไม่น่าสนใจ",
+                  "rationale": "ทัศนคตินี้แสดงถึงการไม่เห็นคุณค่าในรากเหง้าและเอกลักษณ์ของความเป็นไทย",
+                  "isCorrect": false
+                },
+                {
+                  "text": "พูดภาษาอังกฤษกับเพื่อนคนไทยตลอดเวลา",
+                  "rationale": "การใช้ภาษาต่างประเทศเป็นทักษะที่ดี แต่การละเลยภาษาไทยซึ่งเป็นภาษาประจำชาติไม่ได้แสดงถึงความภาคภูมิใจ",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "question": "เมื่อเกิดความขัดแย้งกับเพื่อนนักเรียน ควรใช้วิธีการใดในการแก้ปัญหา",
+              "hint": "เป้าหมายคือการแก้ปัญหา ไม่ใช่การเอาชนะ",
+              "answerOptions": [
+                {
+                  "text": "พูดคุยกันด้วยเหตุผลเพื่อหาทางออกร่วมกันอย่างสันติ",
+                  "rationale": "การสื่อสารอย่างสร้างสรรค์และพยายามทำความเข้าใจซึ่งกันและกันเป็นหนทางที่ดีที่สุดในการรักษามิตรภาพ",
+                  "isCorrect": true
+                },
+                {
+                  "text": "ใช้เสียงดังเพื่อให้เพื่อนยอมทำตามความคิดของเรา",
+                  "rationale": "การใช้อารมณ์และความรุนแรงไม่ช่วยแก้ปัญหา แต่อาจทำให้สถานการณ์แย่ลง",
+                  "isCorrect": false
+                },
+                {
+                  "text": "ไม่พูดคุยกับเพื่อนคนนั้นอีกต่อไป",
+                  "rationale": "การหลีกเลี่ยงปัญหาไม่ใช่การแก้ปัญหา และอาจทำให้สูญเสียเพื่อนที่ดีไป",
+                  "isCorrect": false
+                },
+                {
+                  "text": "ชวนเพื่อนคนอื่น ๆ มาเข้าข้างตัวเอง",
+                  "rationale": "การกระทำนี้อาจทำให้ความขัดแย้งบานปลายและสร้างความแตกแยกในกลุ่มเพื่อน",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "question": "การกระทำใดที่แสดงถึง 'การเคารพความแตกต่าง' ของผู้อื่น",
+              "hint": "สังคมเปรียบเสมือนสวนดอกไม้ที่มีดอกไม้นานาชนิด",
+              "answerOptions": [
+                {
+                  "text": "เป็นเพื่อนและพูดคุยกับทุกคน แม้ว่าเขาจะมีความเชื่อที่ต่างจากเรา",
+                  "rationale": "การยอมรับและให้เกียรติในตัวตนของผู้อื่นเป็นหัวใจสำคัญของการอยู่ร่วมกันอย่างสันติ",
+                  "isCorrect": true
+                },
+                {
+                  "text": "พยายามชักชวนให้เพื่อนเปลี่ยนมานับถือศาสนาเดียวกับเรา",
+                  "rationale": "ความเชื่อเป็นสิทธิส่วนบุคคล การกระทำนี้อาจเป็นการไม่เคารพในการตัดสินใจของผู้อื่น",
+                  "isCorrect": false
+                },
+                {
+                  "text": "เลือกเล่นกับเพื่อนที่มาจากภาคเดียวกันเท่านั้น",
+                  "rationale": "การแบ่งแยกและไม่เปิดใจเรียนรู้ความแตกต่างทำให้เราพลาดโอกาสในการสร้างมิตรภาพที่ดี",
+                  "isCorrect": false
+                },
+                {
+                  "text": "ล้อเลียนสำเนียงการพูดของเพื่อนที่ย้ายมาจากต่างจังหวัด",
+                  "rationale": "การกระทำนี้เป็นการไม่ให้เกียรติและสร้างความรู้สึกไม่ดีให้กับผู้อื่น",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "question": "เหตุใดการใช้ภาษาไทยอย่างถูกต้องจึงมีความสำคัญต่อคนไทย",
+              "hint": "ลองนึกถึงสิ่งที่ทำให้ประเทศไทยแตกต่างจากประเทศอื่นๆ",
+              "answerOptions": [
+                {
+                  "text": "เพราะภาษาเป็นส่วนหนึ่งของเอกลักษณ์และความเป็นชาติไทย",
+                  "rationale": "ภาษาไทยเป็นมรดกทางวัฒนธรรมที่สำคัญซึ่งสะท้อนถึงประวัติศาสตร์และรากเหง้าของเรา",
+                  "isCorrect": true
+                },
+                {
+                  "text": "เพื่อให้ได้คะแนนดีในวิชาภาษาไทย",
+                  "rationale": "คะแนนที่ดีเป็นผลพลอยได้ แต่เหตุผลที่สำคัญกว่านั้นเกี่ยวข้องกับความเป็นชาติ",
+                  "isCorrect": false
+                },
+                {
+                  "text": "เพราะเป็นภาษาที่เรียนรู้ง่ายที่สุดในโลก",
+                  "rationale": "ความง่ายหรือยากของภาษาเป็นมุมมองส่วนบุคคลและไม่ใช่เหตุผลหลักของความสำคัญ",
+                  "isCorrect": false
+                },
+                {
+                  "text": "เพื่อให้ชาวต่างชาติเข้าใจวัฒนธรรมของเราได้ง่ายขึ้น",
+                  "rationale": "แม้จะเป็นประโยชน์ แต่เป้าหมายหลักของการรักษาภาษาคือเพื่อคนในชาติเอง",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "question": "ข้อใดคือหน้าที่หลักของนักเรียนในโรงเรียน",
+              "hint": "จุดประสงค์หลักของการไปโรงเรียนคืออะไร",
+              "answerOptions": [
+                {
+                  "text": "ตั้งใจศึกษาเล่าเรียนและปฏิบัติตามกฎระเบียบ",
+                  "rationale": "การแสวงหาความรู้และอยู่ในระเบียบวินัยเป็นความรับผิดชอบโดยตรงเพื่อการพัฒนาตนเองและส่วนรวม",
+                  "isCorrect": true
+                },
+                {
+                  "text": "เล่นกับเพื่อนในช่วงเวลาเรียน",
+                  "rationale": "การมีปฏิสัมพันธ์กับเพื่อนเป็นสิ่งที่ดี แต่ควรทำในเวลาที่เหมาะสม ไม่ใช่ในเวลาเรียน",
+                  "isCorrect": false
+                },
+                {
+                  "text": "ช่วยคุณครูทำงานพิเศษทุกอย่าง",
+                  "rationale": "การช่วยเหลือคุณครูเป็นสิ่งที่ดี แต่หน้าที่หลักที่สำคัญที่สุดคือการเรียนของตนเอง",
+                  "isCorrect": false
+                },
+                {
+                  "text": "เป็นผู้นำในการจัดกิจกรรมสันทนาการ",
+                  "rationale": "การเป็นผู้นำเป็นทักษะที่ดี แต่ไม่ใช่หน้าที่หลักของนักเรียนทุกคน",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "question": "การมี 'น้ำใจ' ตามความหมายของคนไทย คือการปฏิบัติตนอย่างไร",
+              "hint": "คุณลักษณะนี้เกี่ยวข้องกับความเมตตาและความจริงใจ",
+              "answerOptions": [
+                {
+                  "text": "มีความเอื้อเฟื้อเผื่อแผ่และช่วยเหลือผู้อื่นโดยไม่หวังผลตอบแทน",
+                  "rationale": "สิ่งนี้สะท้อนถึงความปรารถนาดีอย่างจริงใจต่อผู้อื่น ซึ่งเป็นคุณธรรมที่สำคัญในสังคมไทย",
+                  "isCorrect": true
+                },
+                {
+                  "text": "ช่วยเหลือเฉพาะคนที่เราคาดว่าจะได้รับความช่วยเหลือกลับคืน",
+                  "rationale": "การกระทำเช่นนี้เป็นการแลกเปลี่ยนผลประโยชน์ ไม่ใช่ความมีน้ำใจอย่างแท้จริง",
+                  "isCorrect": false
+                },
+                {
+                  "text": "มอบของที่เราไม่ต้องการแล้วให้กับผู้อื่น",
+                  "rationale": "แม้จะเป็นการให้ แต่ 'น้ำใจ' ที่แท้จริงมักเกี่ยวข้องกับการสละสิ่งที่ตนมีเพื่อผู้อื่น",
+                  "isCorrect": false
+                },
+                {
+                  "text": "ประกาศให้ทุกคนรู้เมื่อเราได้ช่วยเหลือใครบางคน",
+                  "rationale": "การมีน้ำใจที่แท้จริงไม่จำเป็นต้องโอ้อวด แต่เป็นการกระทำที่มาจากความรู้สึกอยากช่วยเหลือจริงๆ",
+                  "isCorrect": false
+                }
+              ]
+            }
+          ]
+        };
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const nextBtn = document.getElementById('next-btn');
+        const hintBtn = document.getElementById('hint-btn');
+        const hintBox = document.getElementById('hint-box');
+        const hintText = document.getElementById('hint-text');
+        const rationaleContainer = document.getElementById('rationale-container');
+        const rationaleText = document.getElementById('rationale-text');
+        const quizContent = document.getElementById('quiz-content');
+        const resultsSection = document.getElementById('results-section');
+        const scoreText = document.getElementById('score-text');
+        const restartBtn = document.getElementById('restart-btn');
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function startQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            resultsSection.classList.add('hidden');
+            quizContent.classList.remove('hidden');
+            nextBtn.classList.add('hidden');
+            hintBox.classList.add('hidden');
+            rationaleContainer.classList.add('hidden');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            resetState();
+            const currentQuestion = quizData.questions[currentQuestionIndex];
+            questionText.textContent = `คำถามที่ ${currentQuestionIndex + 1}: ${currentQuestion.question}`;
+            hintText.textContent = currentQuestion.hint;
+
+            shuffleArray(currentQuestion.answerOptions);
+
+            currentQuestion.answerOptions.forEach(option => {
+                const button = document.createElement('button');
+                button.textContent = option.text;
+                button.classList.add('btn-option', 'w-full', 'p-4', 'bg-gray-100', 'text-left', 'rounded-lg', 'shadow-sm', 'text-gray-800', 'hover:bg-gray-200');
+                button.dataset.isCorrect = option.isCorrect;
+                button.dataset.rationale = option.rationale;
+                button.addEventListener('click', selectAnswer);
+                optionsContainer.appendChild(button);
+            });
+
+            hintBtn.classList.remove('hidden');
+        }
+
+        function resetState() {
+            while (optionsContainer.firstChild) {
+                optionsContainer.removeChild(optionsContainer.firstChild);
+            }
+            nextBtn.classList.add('hidden');
+            rationaleContainer.classList.add('hidden');
+            hintBox.classList.add('hidden');
+        }
+
+        function selectAnswer(e) {
+            const selectedBtn = e.target;
+            const isCorrect = selectedBtn.dataset.isCorrect === 'true';
+
+            // Show rationale and highlight buttons
+            rationaleContainer.classList.remove('hidden');
+            rationaleText.textContent = selectedBtn.dataset.rationale;
+
+            if (isCorrect) {
+                selectedBtn.classList.add('btn-correct');
+                score++;
+            } else {
+                selectedBtn.classList.add('btn-incorrect');
+                // Find and highlight the correct answer
+                Array.from(optionsContainer.children).forEach(button => {
+                    if (button.dataset.isCorrect === 'true') {
+                        button.classList.add('btn-correct');
+                    }
+                });
+            }
+
+            // Disable all options after one is selected
+            Array.from(optionsContainer.children).forEach(button => {
+                button.disabled = true;
+                button.style.cursor = 'not-allowed';
+            });
+            
+            hintBtn.classList.add('hidden');
+            nextBtn.classList.remove('hidden');
+        }
+
+        function handleNextButton() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.questions.length) {
+                showQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            quizContent.classList.add('hidden');
+            resultsSection.classList.remove('hidden');
+            scoreText.textContent = `คุณทำได้ ${score} คะแนน จากทั้งหมด ${quizData.questions.length} ข้อ`;
+        }
+        
+        hintBtn.addEventListener('click', () => {
+            hintBox.classList.toggle('hidden');
+        });
+
+        nextBtn.addEventListener('click', handleNextButton);
+        restartBtn.addEventListener('click', startQuiz);
+
+        // Start the quiz when the page loads
+        startQuiz();
+    </script>
+</body>
+</html>
